@@ -1,5 +1,9 @@
 # @webship.co/workspace-aspnet-core
 
+<!-- links:start -->
+**Links:** [npm](https://www.npmjs.com/package/@webship.co/workspace-aspnet-core) · [GitHub](https://github.com/webship/workspace-aspnet-core) · [Issues](https://github.com/webship/workspace-aspnet-core/issues) · [Releases](https://github.com/webship/workspace-aspnet-core/releases) · [Docs](https://webship.co/docs/webship-workspace/1.0.x/plugins/aspnet-core) · [Webship Workspace](https://webship.co/docs/webship-workspace/1.0.x)
+<!-- links:end -->
+
 ASP.NET Core for the [Webship Workspace](https://github.com/webship/workspace) dashboard: a builder that makes a
 real ASP.NET Core app in containers (an app made with `dotnet new` from an official template with individual
 accounts — the Razor Pages app with the default account pages, or the Blazor Web App — at the current .NET release,
@@ -18,7 +22,7 @@ It is made from the reference platform plugin, `@webship.co/workspace-wordpress`
 Spring Boot plugin runs its own: a generic project whose web container runs the app as a daemon, with the router of
 the container tool sending the project's address to the app's port.
 
-## Use it
+## Install
 
 ```bash
 cd ~/workspace
@@ -27,6 +31,8 @@ bash core/scripts/plugins.sh --activate aspnet-core --with-needs                
 bash core/scripts/plugins.sh --install aspnet-core                                      # commands, functions, args, AI items
 bash core/scripts/plugins.sh --configure aspnet-core                                    # nothing to configure: it has no settings file
 ```
+
+Or the same steps with the core's command line, from the workspace: `webship-workspace plugin require aspnet-core --with-needs`, then `plugin activate`, `plugin install` (and `plugin configure`) with the same name.
 
 The same four steps are buttons on the dashboard's **Settings → Plugins** page. `--install` is idempotent.
 `--uninstall` removes what it placed; an AI item you edited stays. `--remove aspnet-core` then takes the package out
@@ -104,6 +110,20 @@ plugin keeps the shape of the reference and changes only this:
 
 No public domain, no hosted service and no account anywhere: the app answers at `https://<name>.ddev.site` through
 the container tool's router.
+
+## Users and roles
+
+The accounts the plugin makes on a site, the ones a scenario signs in as, each with a real role of ASP.NET Core (the build makes them with its own tools).
+
+| User | Role in ASP.NET Core | What they can do |
+| --- | --- | --- |
+| `administrator` | role Administrator | Admin pages |
+| `user` | (no role) | App pages |
+| `twofactoruser` | (no role), 2FA | 2FA sign-in |
+| `lockeduser` | locked out | Refused |
+| `unconfirmeduser` | unconfirmed | Refused |
+
+Roles as ASP.NET Core documents them: https://learn.microsoft.com/aspnet/core/security/authentication/identity
 
 ## The commands
 

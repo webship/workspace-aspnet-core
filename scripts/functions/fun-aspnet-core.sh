@@ -405,6 +405,13 @@ function cancel_aspnet_core_users() {
   return ${status} ;
 }
 
+# The core's cmd-tools-cancel-users.sh looks for cancel_<list>_users with the list's name as given (aspnet-core),
+# while cmd-tools-add-users.sh turns its dashes into underscores (webship/workspace#1154): this name answers the first
+# until the core does the same for both.
+function cancel_aspnet-core_users() {
+  cancel_aspnet_core_users "$@" ;
+}
+
 # What cmd-tools-aspnet-core-cli.sh does: the first of --dotnet, --rebuild, --restart, --logs, --environment,
 # --add-users, --cancel-users that was asked for; with none of them, what the app is.
 function aspnet_core_cli_tool() {

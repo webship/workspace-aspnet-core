@@ -71,7 +71,7 @@ test('the claim file is the plugin\'s own name, and is a real overlay of the con
 
 test('the functions carry the names the core\'s tools look for, and build the app the official way', () => {
   const src = read('scripts/functions/fun-aspnet-core.sh');
-  for (const fn of ['set_aspnet_core_users', 'add_aspnet_core_users', 'cancel_aspnet_core_users', 'testing_configure_aspnet_core', 'aspnet_core_build', 'aspnet_core_cli_tool']) {
+  for (const fn of ['set_aspnet_core_users', 'add_aspnet_core_users', 'cancel_aspnet_core_users', 'cancel_aspnet-core_users', 'testing_configure_aspnet_core', 'aspnet_core_build', 'aspnet_core_cli_tool']) {
     assert.match(src, new RegExp(`^function ${fn}\\(\\) \\{`, 'm'), `${fn} is defined`);
   }
   assert.match(src, /--project-type=generic --webserver-type=generic --docroot=app/, 'a generic project whose web container runs the app itself');

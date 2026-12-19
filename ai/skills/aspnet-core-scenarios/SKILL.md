@@ -31,6 +31,7 @@ project up. Every phrase below exists in the pack or in webship-js; a scenario n
 | Anti-forgery | `every form that posts on this page should carry an anti-forgery token`, `the form of the "Log in" button should carry an anti-forgery token`, `I press "Save" with a forged token`, `a page of another site sends a form to "/Movies/Edit/2" with:` (a table of fields), `the form of the other site should be refused` |
 | Error pages | `I should see the 404 error page` (400, 500), `the page should not show debug information`, `the error page should show its request ID`, `I should see the developer exception page` (a development run) |
 | Forms | `the "Email" field should have the error "The Email field is required."`, `the "Password" field should have no error`, `the form should show the errors:` with a table of fields and messages, `the form should show the error "…"`, `the form should show no errors`, `I press "Create" with the checks of the page turned off`, `the details should show "Genre" as "Comedy"` |
+| Interactive parts (Blazor Web App) | `I wait for the page to be interactive`, `the page should be interactive`, `the page should have no interactive parts`, `the "Click me" button should be interactive` (`should not`), `the page should have finished loading`, `the page should have changed without a full page load`, `the page should have been loaded in full`, `the page "/weather" should stream its content` (`should not`), `the page "/weather" should show "Loading..." while its content streams`, `the live connection to the server drops`, `I should see the reconnect dialog`, `the page should be connected again`, `I should see the unhandled error notice` (`should not`), `I dismiss the unhandled error notice`, `I reload the page from the unhandled error notice`, `the "Name" field should be marked as invalid` (`valid`) |
 
 Text, links, buttons and fields are webship-js's own: `I should see "…"`, `I press "…"`, `I fill in "…" with "…"`,
 `I go to "…"`, `I follow "…"`, `I click "Edit" in the "Ghostbusters" row`, `the downloaded file name should be "…"`.
@@ -69,6 +70,12 @@ Feature: A forgotten password
 - The browser logs every error page it gets (a 404, a 400, a 500): tag those scenarios `@js-off`.
 - The Blazor Web App on the current release protects its forms without a token (it checks where the request comes
   from): its forms carry none, so test it with "a page of another site sends a form", not with the token steps.
+- In the Blazor Web App, a part of the page answers clicks only once its live session (or its code in the browser)
+  has started: wait for the page to be interactive before the first click, or the click is lost.
+- A link or a form of a Blazor Web App changes the page without a full page load: say "the page should have finished
+  loading" first, so "the page should have changed without a full page load" has a page to compare with.
+- From release 11 a form rendered on the server is checked in the browser before it is sent (only the fields a person
+  touched); before 11 the app checks it after the post. Read the field's message, not whether a request went out.
 - In the Blazor Web App, a phone number once saved on the profile cannot be taken away (the empty field is refused):
   a scenario there saves none.
 
@@ -77,6 +84,7 @@ Feature: A forgotten password
 - [`examples/session.feature`](examples/session.feature): the login, a refusal, the lockout, the page asked for, the logout.
 - [`examples/two-factor-and-mail.feature`](examples/two-factor-and-mail.feature): two-factor sign-in, a forgotten password through the mail.
 - [`examples/access-errors-and-forms.feature`](examples/access-errors-and-forms.feature): the role page, the error pages, a refused form.
+- [`examples/interactive.feature`](examples/interactive.feature): the interactive parts of a Blazor Web App, a page change without a full page load, a streamed page, the reconnect dialog.
 
 Copy them into `tests/features/` of a project of the Razor Pages app and run them:
 

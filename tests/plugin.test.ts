@@ -78,7 +78,7 @@ test('the functions carry the names the core\'s tools look for, and build the ap
   assert.match(src, /--omit-containers=db/, 'the app keeps its own data (SQLite)');
   assert.match(src, /--nodejs-version=\$\(ddev_nodejs_version\)/, 'the project carries the Node.js of the workspace rule');
   assert.match(src, /COPY --from=mcr\.microsoft\.com\/dotnet\/sdk:\$\{dotnet_version\} \/usr\/share\/dotnet \/usr\/share\/dotnet/, 'the .NET SDK from its official image');
-  assert.match(src, /"new \$\{template\} --auth Individual -o app -n \$\{app_name\} --force"/, 'the app made with dotnet new from an official template with individual accounts');
+  assert.match(src, /"new \$\{template\} --auth Individual \$\{new_options\} -o app -n \$\{app_name\} --force"/, 'the app made with dotnet new from an official template with individual accounts');
   assert.match(src, /readonly ASPNET_CORE_DEFAULT_DOTNET='11\.0';/, 'the current .NET release');
   assert.match(src, /printf '%s' "\$\{!password\}" \| ddev exec/, 'the password goes to the seeding step on its standard input, never on a command line');
   assert.match(src, /DOTNET_CLI_TELEMETRY_OPTOUT=1/, 'the SDK sends no telemetry');

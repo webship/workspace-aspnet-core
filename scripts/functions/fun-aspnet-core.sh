@@ -22,7 +22,7 @@
 
 # The step pack an ASP.NET Core app is tested with, and the release line it is required at.
 readonly ASPNET_CORE_STEPS_PACKAGE='@webship-js/aspnet-core-steps';
-readonly ASPNET_CORE_STEPS_VERSION='^2.0.0';
+readonly ASPNET_CORE_STEPS_VERSION='^2.1.0';
 
 # The .NET release the builder makes an app at when none is asked for (the current one; 10.0 is the
 # long-term-support line), where the project lives in the web container, and the port the app listens on.
@@ -72,21 +72,30 @@ function aspnet_core_enter_project() {
   cd "${project_path}" || return 1 ;
 }
 
+# The folder of a project's app, under the project: app, or app/<name> for a Blazor Web App whose interactive pages
+# run in the browser (made with --interactivity webassembly or auto: app/<name>/ beside app/<name>.Client/).
+function aspnet_core_app_dir() {
+  local csproj ;
+  if ls "${1:-.}"/app/*.csproj > /dev/null 2>&1 ; then echo 'app' ; return ; fi
+  csproj="$(ls "${1:-.}"/app/*/*.csproj 2>/dev/null | grep -v '\.Client\.csproj$' | head -n 1)" ;
+  if [ -n "${csproj}" ] ; then echo "app/$(basename "$(dirname "${csproj}")")" ; else echo 'app' ; fi
+}
+
 # The template of a project's app: blazor when it has the components of a Blazor Web App, webapp otherwise.
 function aspnet_core_template() {
-  if [ -f "${1:-.}/app/Components/App.razor" ] ; then echo 'blazor' ; else echo 'webapp' ; fi
+  if [ -f "${1:-.}/$(aspnet_core_app_dir "${1:-.}")/Components/App.razor" ] ; then echo 'blazor' ; else echo 'webapp' ; fi
 }
 
 # The .NET project name of a project's app (its .csproj).
 function aspnet_core_app_name() {
   local csproj ;
-  csproj="$(ls "${1:-.}"/app/*.csproj 2>/dev/null | head -n 1)" ;
+  csproj="$(ls "${1:-.}/$(aspnet_core_app_dir "${1:-.}")"/*.csproj 2>/dev/null | head -n 1)" ;
   basename "${csproj:-App.csproj}" .csproj ;
 }
 
 # Has the app of a project the additions of --install (the seeding step of the accounts, the mail sender)?
 function aspnet_core_has_accounts() {
-  grep -q 'AccountSeeder' "${1:-.}/app/Program.cs" 2>/dev/null ;
+  grep -q 'AccountSeeder' "${1:-.}/$(aspnet_core_app_dir "${1:-.}")/Program.cs" 2>/dev/null ;
 }
 
 # The namespace of an app made for a project: its name in Pascal case, letters and digits only (my-app: MyApp).
@@ -175,7 +184,7 @@ JSONEOF
 
 # Run a `dotnet` command in the web container, in a folder of the project (the app's by default).
 function aspnet_core_dotnet() {
-  local dir="${ASPNET_CORE_ROOT}/app" ;
+  local dir="${ASPNET_CORE_ROOT}/$(aspnet_core_app_dir .)" ;
   if [ "$1" == '--in' ] ; then dir="$2" ; shift 2 ; fi
   ddev exec -d "${dir}" "dotnet $*" < /dev/null ;
 }
@@ -236,11 +245,20 @@ function aspnet_core_build() {
   local base_url="https://${PROJECT_NAME}.ddev.site" ;
   local dotnet_version="${DOTNET_VERSION:-${ASPNET_CORE_DEFAULT_DOTNET}}" ;
   local template="${TEMPLATE:-webapp}" ;
+  local interactivity="${INTERACTIVITY:-server}" new_options='' app_dir='app' ;
   local project_path="${WORKSPACE_ROOT}/${doc_name}/${PROJECT_NAME}" ;
   local app_name kind="the Razor Pages app with the default account pages" ;
   [ "${template}" == 'blazor' ] && kind="the Blazor Web App with its account pages" ;
 
   case "${template}" in webapp|blazor) ;; *) echo "--template takes webapp or blazor, not ${template}. Nothing was changed." ; exit 1 ;; esac
+  case "${interactivity}" in
+    server) ;;
+    webassembly|auto)
+      if [ "${template}" != 'blazor' ] ; then echo "--interactivity is for --template blazor. Nothing was changed." ; exit 1 ; fi
+      [ "${interactivity}" == 'webassembly' ] && new_options='--interactivity WebAssembly' || new_options='--interactivity Auto' ;
+      kind="${kind}, its interactive pages run in the browser (${interactivity})" ;;
+    *) echo "--interactivity takes server, webassembly or auto, not ${interactivity}. Nothing was changed." ; exit 1 ;;
+  esac
   if ! [[ "${dotnet_version}" =~ ^[0-9]+\.[0-9]+$ ]] ; then
     echo "--dotnet-version takes a release line of .NET (11.0, or 10.0 for the long-term-support one), not ${dotnet_version}. Nothing was changed." ;
     exit 1 ;
@@ -259,6 +277,7 @@ function aspnet_core_build() {
     exit 1 ;
   fi
   app_name="$(aspnet_core_namespace "${PROJECT_NAME}")" ;
+  [ -n "${new_options}" ] && app_dir="app/${app_name}" ;
 
   cd ${WORKSPACE_ROOT}/${doc_name} || exit 1 ;
 
@@ -278,11 +297,11 @@ function aspnet_core_build() {
   echo "Starting the project: the .NET SDK's image (mcr.microsoft.com/dotnet/sdk:${dotnet_version}) is about 900 MB the first time." ;
   ddev_up start -y < /dev/null || exit 1 ;
 
-  echo "Making ${kind} with dotnet new ${template} --auth Individual (the first run downloads its packages into .nuget/)." ;
-  aspnet_core_dotnet --in "${ASPNET_CORE_ROOT}" "new ${template} --auth Individual -o app -n ${app_name} --force" || { echo "dotnet new made no app." ; exit 1 ; } ;
+  echo "Making ${kind} with dotnet new ${template} --auth Individual ${new_options} (the first run downloads its packages into .nuget/)." ;
+  aspnet_core_dotnet --in "${ASPNET_CORE_ROOT}" "new ${template} --auth Individual ${new_options} -o app -n ${app_name} --force" || { echo "dotnet new made no app." ; exit 1 ; } ;
 
   if [ "${INSTALL}" == 'yes' ] ; then
-    python3 "${prepare}" app --template "${template}" || exit 1 ;
+    python3 "${prepare}" "${app_dir}" --template "${template}" || exit 1 ;
     if [ "${template}" == 'webapp' ] ; then
       # The migration of the movies, with the EF Core tools of the app's own release (dotnet-ef, in the project).
       local ef_version ;
@@ -292,7 +311,7 @@ function aspnet_core_build() {
     fi
   else
     # The template as it is: the database it ships (app.db, its tables made), in the place the daemon reads it.
-    cp "app/app.db" data/app.db 2>/dev/null || cp "app/Data/app.db" data/app.db 2>/dev/null ;
+    cp "${app_dir}/app.db" data/app.db 2>/dev/null || cp "${app_dir}/Data/app.db" data/app.db 2>/dev/null ;
   fi
 
   echo "Publishing the app (Release)." ;
@@ -384,6 +403,13 @@ function cancel_aspnet_core_users() {
   aspnet_core_write_accounts && aspnet_core_seed cancel || status=1 ;
   cd ${WORKSPACE_ROOT}/${doc_name};
   return ${status} ;
+}
+
+# The core's cmd-tools-cancel-users.sh looks for cancel_<list>_users with the list's name as given (aspnet-core),
+# while cmd-tools-add-users.sh turns its dashes into underscores (webship/workspace#1154): this name answers the first
+# until the core does the same for both.
+function cancel_aspnet-core_users() {
+  cancel_aspnet_core_users "$@" ;
 }
 
 # What cmd-tools-aspnet-core-cli.sh does: the first of --dotnet, --rebuild, --restart, --logs, --environment,
@@ -572,6 +598,14 @@ PYEOF
   if [ -f "${feature}" ] && [ ! -f "${project_path}/tests/features/site.feature" ] ; then
     mkdir -p "${project_path}/tests/features" && sed "s|\"/Movies\"|\"${protected}\"|" "${feature}" > "${project_path}/tests/features/site.feature" \
       && echo "  tests/features/site.feature: a first feature for the login, the accounts and the two-factor sign-in" ;
+  fi
+
+  # The features of the interactive parts, in a Blazor Web App built with --install (its /order and /contact pages).
+  local interactive="${WORKSPACE_SCRIPTS}/plugins/aspnet-core/interactive.feature" ;
+  if [ -f "${interactive}" ] && [ ! -f "${project_path}/tests/features/interactive.feature" ] \
+    && [ "$(aspnet_core_template "${project_path}")" == 'blazor' ] && aspnet_core_has_accounts "${project_path}" ; then
+    mkdir -p "${project_path}/tests/features" && cp "${interactive}" "${project_path}/tests/features/interactive.feature" \
+      && echo "  tests/features/interactive.feature: the interactive parts, the page changes without a full page load, a streamed page" ;
   fi
 
   # The scenarios log in as the default accounts: make sure an app with its seeding step has them, once it answers

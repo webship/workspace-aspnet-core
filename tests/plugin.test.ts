@@ -71,14 +71,14 @@ test('the claim file is the plugin\'s own name, and is a real overlay of the con
 
 test('the functions carry the names the core\'s tools look for, and build the app the official way', () => {
   const src = read('scripts/functions/fun-aspnet-core.sh');
-  for (const fn of ['set_aspnet_core_users', 'add_aspnet_core_users', 'cancel_aspnet_core_users', 'testing_configure_aspnet_core', 'aspnet_core_build', 'aspnet_core_cli_tool']) {
+  for (const fn of ['set_aspnet_core_users', 'add_aspnet_core_users', 'cancel_aspnet_core_users', 'cancel_aspnet-core_users', 'testing_configure_aspnet_core', 'aspnet_core_build', 'aspnet_core_cli_tool']) {
     assert.match(src, new RegExp(`^function ${fn}\\(\\) \\{`, 'm'), `${fn} is defined`);
   }
   assert.match(src, /--project-type=generic --webserver-type=generic --docroot=app/, 'a generic project whose web container runs the app itself');
   assert.match(src, /--omit-containers=db/, 'the app keeps its own data (SQLite)');
   assert.match(src, /--nodejs-version=\$\(ddev_nodejs_version\)/, 'the project carries the Node.js of the workspace rule');
   assert.match(src, /COPY --from=mcr\.microsoft\.com\/dotnet\/sdk:\$\{dotnet_version\} \/usr\/share\/dotnet \/usr\/share\/dotnet/, 'the .NET SDK from its official image');
-  assert.match(src, /"new \$\{template\} --auth Individual -o app -n \$\{app_name\} --force"/, 'the app made with dotnet new from an official template with individual accounts');
+  assert.match(src, /"new \$\{template\} --auth Individual \$\{new_options\} -o app -n \$\{app_name\} --force"/, 'the app made with dotnet new from an official template with individual accounts');
   assert.match(src, /readonly ASPNET_CORE_DEFAULT_DOTNET='11\.0';/, 'the current .NET release');
   assert.match(src, /printf '%s' "\$\{!password\}" \| ddev exec/, 'the password goes to the seeding step on its standard input, never on a command line');
   assert.match(src, /DOTNET_CLI_TELEMETRY_OPTOUT=1/, 'the SDK sends no telemetry');

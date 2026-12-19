@@ -6,6 +6,9 @@ parser.add_argument('PROJECT_NAME',
 parser.add_argument('-t', '--template',
                     default="webapp",
                     help='The official template of the app, with individual accounts: webapp (Razor Pages with the default account pages, the default) or blazor (the Blazor Web App, whose account pages are components of its own).')
+parser.add_argument('-r', '--interactivity',
+                    default="server",
+                    help='With --template blazor, where the interactive pages of the Blazor Web App run: server (a live session with the server, the default), webassembly (in the browser, from the .Client project of the app) or auto (on the server first, then in the browser).')
 parser.add_argument('-i', '--install',
                     action='store_true',
                     default=False,

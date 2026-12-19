@@ -79,6 +79,7 @@ The plugin asks for no command of its own on the machine.
 | `scripts/app/aspnet-core-prepare-app.py` | Prepares the app `dotnet new` made (the step pack's own script): the Administrator role, the mail sender, the keys of its cookies kept in the project, its seeding step, the status code page, and in the Razor Pages app the movies pages of the official tutorial |
 | `scripts/app/aspnet-core-app-files.json` | The files it adds, bundled (the step pack keeps them as a folder, `site/app/`): one file here, as the installer places machine files side by side |
 | `testing/site.feature` | The first feature an app gets when testing is set up |
+| `testing/interactive.feature` | The feature of the interactive parts a Blazor Web App built with `--install` gets |
 | `ai/agents/aspnet-core-site-builder.md` | The agent that builds and maintains apps with these commands |
 | `ai/agents/aspnet-core-tester.md` | The agent that writes and runs scenarios with the ASP.NET Core step pack |
 | `ai/skills/aspnet-core-scenarios/` | The skill: the step pack's phrases by area, the traps found on real apps, three example features |
@@ -136,12 +137,14 @@ cd ~/workspace/dev
 bash cmd-aspnet-core-project.sh myapp --install --add-users                        # the Razor Pages app
 bash cmd-aspnet-core-project.sh myblazor --template blazor --install --add-users   # the Blazor Web App
 bash cmd-aspnet-core-project.sh mylts --dotnet-version 10.0 --install --add-users  # on the long-term-support line
+bash cmd-aspnet-core-project.sh mywasm --template blazor --interactivity webassembly --install --add-users  # pages run in the browser
 ```
 
 | Flag | What it does |
 | --- | --- |
 | `--template <webapp\|blazor>` | The official template, with individual accounts: the Razor Pages app with the default account pages (`webapp`, the default) or the Blazor Web App, whose account pages are components of its own (`blazor`) |
-| `--install` | What an app adds once it goes to work: the Administrator role and a page only it opens (`/Admin`), a mail sender pointed at the project's mail catcher, the keys of its cookies kept in the project, a seeding step of its own for the accounts, a page that throws (`/Throw`, for the error page), and in the Razor Pages app the status code page and the movies pages of the official Razor Pages tutorial behind the login. Without it the template is built as it is: its own database, no mail sender, no account |
+| `--interactivity <server\|webassembly\|auto>` | With `--template blazor`: where the interactive pages of the Blazor Web App run: in a live session with the server (`server`, the default), in the browser from the app's `.Client` project (`webassembly`), or on the server first and then in the browser (`auto`). The app's own project is then `app/<Name>/`, beside `app/<Name>.Client/` |
+| `--install` | What an app adds once it goes to work: the Administrator role and a page only it opens (`/Admin`), a mail sender pointed at the project's mail catcher, the keys of its cookies kept in the project, a seeding step of its own for the accounts, a page that throws (`/Throw`, for the error page), in the Razor Pages app the status code page and the movies pages of the official Razor Pages tutorial behind the login, and in the Blazor Web App two pages for the steps of its interactive parts (`/order`, an interactive form in the render mode of the template's Counter page, and `/contact`, a form rendered on the server only and sent without a full page load). Without it the template is built as it is: its own database, no mail sender, no account |
 | `--add-users` | With `--install`: add the default accounts |
 | `--dotnet-version <x.y>` | The .NET release line of the app and of the SDK image: `11.0` (the current one) by default, `10.0` (long-term support) |
 | `--launch` | Open the app when it is ready |
@@ -217,7 +220,9 @@ pages are (`/Identity/Account`, or `/Account` for the Blazor Web App), a page on
 authenticator key of `twofactoruser`, overridable with `ASPNET_CORE_<HANDLE>_EMAIL` and `ASPNET_CORE_<HANDLE>_PASSWORD`),
 the browser messages the step pack's scenarios turn off, the tags that keep the pack's assertions that must fail out
 of a normal run, and the app's address in place of the starter's `http://localhost:8080`. It places
-`tests/features/site.feature` when the project has none, and makes sure the default accounts are in an app with its
+`tests/features/site.feature` when the project has none (and, in a Blazor Web App built with `--install`,
+`tests/features/interactive.feature`: its interactive parts, a page change without a full page load, a streamed page,
+an interactive form), and makes sure the default accounts are in an app with its
 seeding step once it answers again (installing the webship-js add-on restarts the project, and the app with it). Run
 it again and it adds what is missing and keeps what you changed.
 
@@ -241,8 +246,8 @@ Feature: Two-factor sign-in
 ```
 
 `tests/features/site.feature` passes on an app built with `--install --add-users`, the Razor Pages app or the Blazor
-Web App, and the features of the step pack pass on the Razor Pages app built the same way (its `tests/blazor/` ones
-on the Blazor Web App).
+Web App, `tests/features/interactive.feature` on the Blazor Web App (any `--interactivity`), and the features of the
+step pack pass on the Razor Pages app built the same way (its `tests/blazor/` ones on the Blazor Web App).
 
 ## The AI items
 
